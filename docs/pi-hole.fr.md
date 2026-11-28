@@ -45,4 +45,4 @@ Plusieurs niveaux, du plus rapide au plus permanent :
 
 ## Mise à jour
 
-Couverte par la même routine que Home Assistant — `docker compose pull && docker compose up -d` met à jour les deux conteneurs. Voir [operations.fr.md](operations.fr.md).
+Automatique, via la même tâche nocturne que Home Assistant : voir [operations.fr.md](operations.fr.md#mises-à-jour). À la main, `docker compose pull && docker compose up -d` met à jour les deux conteneurs.

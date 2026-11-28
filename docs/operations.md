@@ -2,7 +2,30 @@
 
 # Day-to-day operations
 
-## Updating Home Assistant
+## Updates
+
+Everything updates itself every night around 04:00, through `auto-update.timer` (installed by `setup.sh`):
+
+1. every apt package, not only security updates (`apt-get full-upgrade`; locally modified config files are kept);
+2. the images of every running Compose project, so Home Assistant and Pi-hole;
+3. a reboot if any package changed or the system asks for one (`/run/reboot-required`). Downtime is a few minutes.
+
+If `unattended-upgrades` is set up as well, it keeps running alongside with its own settings: the two take turns on apt's lock, and after the nightly run it usually finds nothing left to do.
+
+Home Assistant follows the `stable` tag, so each monthly release is installed the night it ships. It **migrates the recorder database schema forward on first start** and never back: returning to an older version means pinning its tag instead of `stable` in `docker-compose.yml` and restoring a backup taken before the update. The automatic daily backups below are that safety net, and they are at most a day old when the update runs.
+
+```
+systemctl list-timers auto-update.timer   # next run
+tail -n 100 /var/log/auto-update.log      # last runs
+systemctl is-failed auto-update           # "failed" if the last run hit an error
+sudo systemctl start auto-update          # run it now
+```
+
+The log lives in a file because Raspberry Pi OS keeps the journal in RAM: `journalctl -u auto-update` loses everything at the reboot that ends a run.
+
+To skip the nightly run for a while (before a trip, say): `sudo systemctl stop auto-update.timer`, then `start` it again afterwards.
+
+By hand, without the reboot:
 
 ```
 cd ~/home-automation
@@ -10,8 +33,6 @@ docker compose pull
 docker compose up -d
 docker image prune -f      # reclaim the superseded image (~3 GB on disk)
 ```
-
-Take a backup first (below). Downgrading is possible by pinning a version tag instead of `stable` in `docker-compose.yml`, but Home Assistant **migrates the recorder database schema forward on first start** and does not migrate back — a downgrade needs the pre-update backup restored.
 
 ## Backups
 
@@ -24,7 +45,7 @@ Pull a copy to a workstation:
 ./scripts/pull-backup.sh /some/other/dir
 ```
 
-Worth doing before every HA update, and on a schedule otherwise.
+Worth doing on a schedule: HA updates now land unattended (see Updates above), and these copies are the only ones that survive the SD card.
 
 For a full offline copy of the state, with HA stopped:
 

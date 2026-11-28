@@ -105,6 +105,10 @@ EOF
 sudo systemctl daemon-reload
 sudo udevadm control --reload-rules
 
+# --- Automatic updates ------------------------------------------------------
+log "Installing the nightly auto-update timer..."
+"$REPO_DIR/scripts/install-auto-update.sh"
+
 # --- Start ------------------------------------------------------------------
 log "Starting Home Assistant and Pi-hole..."
 docker compose up -d

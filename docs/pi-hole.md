@@ -45,4 +45,4 @@ Several levels, from quickest to most permanent:
 
 ## Updating
 
-Covered by the same routine as Home Assistant — `docker compose pull && docker compose up -d` updates both containers. See [operations.md](operations.md).
+Automatic, through the same nightly job as Home Assistant: see [operations.md](operations.md#updates). By hand, `docker compose pull && docker compose up -d` updates both containers.

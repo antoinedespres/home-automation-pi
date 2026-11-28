@@ -97,6 +97,17 @@ sudo systemctl restart ssh.socket
 
 The empty `ListenStream=` clears the inherited defaults first; both IPv4 and IPv6 need explicit lines because the package's unit sets `BindIPv6Only=ipv6-only`.
 
+### Automatic updates
+
+The VPS runs the same nightly job as the Pi (see [operations.md](operations.md#updates)), later in the night (04:30 on its UTC clock) so the two never reboot at the same time. It picks up every Compose project running there, and Caddy, Docker and Tailscale come from their own apt repositories, so `full-upgrade` covers them too. From a checkout of this repo:
+
+```
+scp -P <port> scripts/auto-update.sh scripts/install-auto-update.sh <user>@<vps>:/tmp/
+ssh -p <port> <user>@<vps> sudo /tmp/install-auto-update.sh 04:30
+```
+
+Stacks whose images are built and deployed by their own repo's CI can be left to it: list their Compose project names in `/etc/default/auto-update`, as `SKIP_PROJECTS="app-one app-two"`. That also spares the VPS a long-lived registry credential for private images, which a nightly pull as root would otherwise need.
+
 ### fail2ban
 
 ```

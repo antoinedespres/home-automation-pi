@@ -2,7 +2,30 @@
 
 # Exploitation au quotidien
 
-## Mettre à jour Home Assistant
+## Mises à jour
+
+Tout se met à jour seul chaque nuit vers 04:00, via `auto-update.timer` (installé par `setup.sh`) :
+
+1. tous les paquets apt, pas seulement les correctifs de sécurité (`apt-get full-upgrade` ; les fichiers de config modifiés localement sont conservés) ;
+2. les images de tous les projets Compose en cours d'exécution, donc Home Assistant et Pi-hole ;
+3. un redémarrage si un paquet a changé ou si le système le demande (`/run/reboot-required`). L'interruption dure quelques minutes.
+
+Si `unattended-upgrades` est aussi configuré, il continue de tourner en parallèle avec ses propres réglages : les deux se relaient sur le verrou d'apt, et après le passage nocturne il ne trouve en général plus rien à faire.
+
+Home Assistant suit le tag `stable` : chaque version mensuelle est installée la nuit de sa sortie. Il **migre le schéma de la base du recorder vers l'avant au premier démarrage** et jamais en sens inverse : revenir à une version antérieure suppose d'épingler son tag à la place de `stable` dans `docker-compose.yml` et de restaurer une sauvegarde d'avant la mise à jour. Les sauvegardes automatiques quotidiennes ci-dessous servent de filet, et elles ont au plus un jour au moment de la mise à jour.
+
+```
+systemctl list-timers auto-update.timer   # prochain passage
+tail -n 100 /var/log/auto-update.log      # derniers passages
+systemctl is-failed auto-update           # "failed" si le dernier passage a rencontré une erreur
+sudo systemctl start auto-update          # lancer maintenant
+```
+
+Le journal est écrit dans un fichier car Raspberry Pi OS garde le journal système en RAM : `journalctl -u auto-update` perd tout au redémarrage qui conclut un passage.
+
+Pour suspendre les passages nocturnes un moment (avant un départ, par exemple) : `sudo systemctl stop auto-update.timer`, puis `start` pour les réactiver.
+
+À la main, sans redémarrage :
 
 ```
 cd ~/home-automation
@@ -10,8 +33,6 @@ docker compose pull
 docker compose up -d
 docker image prune -f      # récupère l'espace de l'image remplacée (~3 Go sur disque)
 ```
-
-Faire une sauvegarde d'abord (voir plus bas). Revenir en arrière est possible en épinglant une version au lieu de `stable` dans `docker-compose.yml`, mais Home Assistant **migre le schéma de la base du recorder vers l'avant au premier démarrage** et ne le migre pas en sens inverse : un retour arrière suppose de restaurer la sauvegarde d'avant la mise à jour.
 
 ## Sauvegardes
 
@@ -24,7 +45,7 @@ Rapatrier une copie sur un poste de travail :
 ./scripts/pull-backup.sh /autre/dossier
 ```
 
-À faire avant chaque mise à jour de HA, et régulièrement le reste du temps.
+À faire régulièrement : les mises à jour de HA s'installent désormais sans intervention (voir Mises à jour plus haut), et ces copies sont les seules qui survivent à la carte SD.
 
 Pour une copie hors ligne complète de l'état, HA arrêté :
 

@@ -98,6 +98,17 @@ sudo systemctl restart ssh.socket
 
 La ligne `ListenStream=` vide efface d'abord les valeurs héritées ; IPv4 et IPv6 nécessitent chacune une ligne explicite car l'unité du paquet définit `BindIPv6Only=ipv6-only`.
 
+### Mises à jour automatiques
+
+Le VPS exécute la même tâche nocturne que le Pi (voir [operations.fr.md](operations.fr.md#mises-à-jour)), plus tard dans la nuit (04:30 sur son horloge UTC) pour que les deux ne redémarrent jamais en même temps. Elle prend en compte tous les projets Compose qui y tournent, et Caddy, Docker et Tailscale viennent de leurs propres dépôts apt : `full-upgrade` les couvre aussi. Depuis un clone de ce dépôt :
+
+```
+scp -P <port> scripts/auto-update.sh scripts/install-auto-update.sh <user>@<vps>:/tmp/
+ssh -p <port> <user>@<vps> sudo /tmp/install-auto-update.sh 04:30
+```
+
+Les stacks dont les images sont construites et déployées par la CI de leur propre dépôt peuvent lui être laissées : lister leurs noms de projet Compose dans `/etc/default/auto-update`, sous la forme `SKIP_PROJECTS="app-un app-deux"`. Cela évite aussi au VPS de conserver un identifiant de registre longue durée pour les images privées, qu'un pull nocturne en root exigerait sinon.
+
 ### fail2ban
 
 ```
