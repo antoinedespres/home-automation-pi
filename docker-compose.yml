@@ -3,6 +3,10 @@ services:
     container_name: homeassistant
     image: ghcr.io/home-assistant/home-assistant:stable
     restart: unless-stopped
+    # Measured ~20 s to stop cleanly. The 10 s default kills it mid-shutdown and
+    # the recorder flags an unclean database, on every nightly recreate/reboot.
+    # Kept under docker.service's 90 s stop timeout so reboots honour it too.
+    stop_grace_period: 1m
     # Host networking is the recommended mode for Home Assistant on Linux:
     # it lets local discovery protocols (mDNS/SSDP) reach the LAN, and makes
     # HA see the real source IP of incoming requests (needed by trusted_proxies).
